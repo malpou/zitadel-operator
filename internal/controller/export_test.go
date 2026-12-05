@@ -27,6 +27,7 @@ var (
 	WriteClientIDs  = writeClientIDs
 	ErrDependency   = errDependencyNotReady
 	ErrSecret       = errSecretUnavailable
+	ErrNotSAML      = errNotSAML
 	Resync          = resync
 	DependencyRetry = dependencyRetry
 )
@@ -70,4 +71,11 @@ func NewExecutionReconciler(kube client.Client, z Clients) reconcile.Reconciler 
 		kube: kube, newObj: func() *v1alpha1.Execution { return &v1alpha1.Execution{} },
 		impl: &executionSyncer{kube: kube, z: z}, finalize: true,
 	}
+}
+
+// SyncSAMLApplication runs one SAMLApplication sync against fake clients.
+func SyncSAMLApplication(
+	ctx context.Context, kube client.Client, z Clients, app *v1alpha1.SAMLApplication,
+) error {
+	return (&samlApplicationSyncer{kube: kube, z: z}).sync(ctx, app)
 }

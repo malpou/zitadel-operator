@@ -30,7 +30,9 @@ func (s *oidcApplicationSyncer) sync(ctx context.Context, app *v1alpha1.OIDCAppl
 	// The client secret only ever leaves Zitadel in the create response.
 	var createdSecret string
 	if err = ensureID(ctx, &app.Status.Status,
-		func(ctx context.Context) (string, error) { return s.find(ctx, projectID, app.Spec.Name) },
+		func(ctx context.Context) (string, error) {
+			return findApplication(ctx, s.z.Application, projectID, app.Spec.Name)
+		},
 		func(ctx context.Context) (string, error) {
 			resp, cerr := s.z.Application.CreateApplication(ctx, &applicationv2.CreateApplicationRequest{
 				ProjectId: projectID, Name: app.Spec.Name,
@@ -89,8 +91,12 @@ func (s *oidcApplicationSyncer) remove(ctx context.Context, app *v1alpha1.OIDCAp
 	return nil
 }
 
-func (s *oidcApplicationSyncer) find(ctx context.Context, projectID, name string) (string, error) {
-	resp, err := s.z.Application.ListApplications(ctx, &applicationv2.ListApplicationsRequest{
+// findApplication looks an application up by name in a project, whatever its
+// type: the caller's type check refuses a match of another type.
+func findApplication(
+	ctx context.Context, apps applicationv2.ApplicationServiceClient, projectID, name string,
+) (string, error) {
+	resp, err := apps.ListApplications(ctx, &applicationv2.ListApplicationsRequest{
 		Filters: []*applicationv2.ApplicationSearchFilter{
 			{Filter: &applicationv2.ApplicationSearchFilter_ProjectIdFilter{
 				ProjectIdFilter: &applicationv2.ProjectIDFilter{ProjectId: projectID},
