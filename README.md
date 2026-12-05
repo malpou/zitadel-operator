@@ -1,12 +1,12 @@
 # zitadel-operator
 
 A Kubernetes operator that manages the *content* of a [Zitadel](https://zitadel.com)
-instance from custom resources: projects and roles, OIDC applications, user
-grants, machine users with personal access tokens, the login policy, the SMTP
-email provider, notification message texts, actions v1 with their flow
-triggers, and actions v2 targets and executions. Client ids, client secrets,
-tokens and target signing keys are written straight into Kubernetes Secrets
-in the namespaces where your apps read them.
+instance from custom resources: projects and roles, OIDC and SAML
+applications, user grants, machine users with personal access tokens, the
+login policy, the SMTP email provider, notification message texts, actions v1
+with their flow triggers, and actions v2 targets and executions. Client ids,
+client secrets, tokens and target signing keys are written straight into
+Kubernetes Secrets in the namespaces where your apps read them.
 
 It deploys nothing; it configures an existing Zitadel through its API, the way
 the Terraform provider does, but from CRDs reconciled continuously.
@@ -17,6 +17,7 @@ the Terraform provider does, but from CRDs reconciled continuously.
 |---|---|---|
 | `Project` (roles inline) | project.v2 | organization |
 | `OIDCApplication` | application.v2 | project |
+| `SAMLApplication` | application.v2 | project |
 | `UserGrant` | authorization.v2 | organization |
 | `MachineUser` (PAT, PROJECT_OWNER memberships and org roles inline) | user.v2, internal_permission.v2 | organization |
 | `LoginPolicy` | management v1 | organization (singleton) |
@@ -38,9 +39,9 @@ controller file so the swap to a v2 API is local.
   An execution has no id of its own: its `status.id` is the condition, for
   example `function/preuserinfo`.
 - `spec.deletionPolicy: Delete|Orphan` on Project, OIDCApplication,
-  UserGrant, MachineUser, Action, Target and Execution. Deleting an
-  Execution empties its condition's target list. LoginPolicy, EmailProvider and
-  MessageText carry no finalizer: deleting the CR never touches Zitadel.
+  SAMLApplication, UserGrant, MachineUser, Action, Target and Execution.
+  Deleting an Execution empties its condition's target list. LoginPolicy,
+  EmailProvider and MessageText carry no finalizer: deleting the CR never touches Zitadel.
 - `spec.secretRef` writes `client-id` (always) and `client-secret` (auth
   method BASIC) for applications, and `token` for a MachineUser PAT. These
   values are only known at creation, so annotate the CR with
@@ -55,6 +56,13 @@ controller file so the swap to a v2 API is local.
 - `spec.clientIDRefs` on an OIDCApplication writes `client-id` alone into
   further Secrets, never `client-secret`: for a consumer in another namespace
   that only checks a token's audience.
+- A SAMLApplication takes the service provider's metadata as
+  `spec.metadataXml` or `spec.metadataUrl`, exactly one. Zitadel fetches a URL
+  only at create or when the URL changes, so it must answer without a login
+  in front, and a change behind the same URL is not picked up. The status
+  carries what the service provider is given: `entityID`, `ssoURL`,
+  `metadataURL` and `certificateURL`, derived from `ZITADEL_DOMAIN` and the
+  same for every SAML app on the instance. A SAML app has no secret.
 - CRs referencing a `Project` (by CR name, same namespace) wait until that
   Project is Ready, so roles exist before grants use them.
 - Every write to Zitadel is logged as `zitadel write` with the gRPC method.

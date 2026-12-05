@@ -62,7 +62,9 @@ type Object interface {
 
 // Clients bundles the Zitadel service clients the syncers call.
 type Clients struct {
-	OrgID         string
+	OrgID string
+	// Domain is the instance's public hostname, the base of its SAML endpoints.
+	Domain        string
 	Project       projectv2.ProjectServiceClient
 	Application   applicationv2.ApplicationServiceClient
 	Authorization authorizationv2.AuthorizationServiceClient
@@ -100,6 +102,10 @@ func Setup(mgr ctrl.Manager, z Clients) error {
 		(&reconciler[*v1alpha1.OIDCApplication]{
 			kube: kube, newObj: func() *v1alpha1.OIDCApplication { return &v1alpha1.OIDCApplication{} },
 			impl: &oidcApplicationSyncer{kube: kube, z: z}, finalize: true,
+		}).setup,
+		(&reconciler[*v1alpha1.SAMLApplication]{
+			kube: kube, newObj: func() *v1alpha1.SAMLApplication { return &v1alpha1.SAMLApplication{} },
+			impl: &samlApplicationSyncer{kube: kube, z: z}, finalize: true,
 		}).setup,
 		(&reconciler[*v1alpha1.UserGrant]{
 			kube: kube, newObj: func() *v1alpha1.UserGrant { return &v1alpha1.UserGrant{} },

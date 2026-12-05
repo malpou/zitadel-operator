@@ -107,6 +107,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	}
 	if err = controller.Setup(mgr, controller.Clients{
 		OrgID:         cfg.OrgID,
+		Domain:        cfg.Domain,
 		Project:       zc.ProjectServiceV2(),
 		Application:   zc.ApplicationServiceV2(),
 		Authorization: zc.AuthorizationServiceV2(),

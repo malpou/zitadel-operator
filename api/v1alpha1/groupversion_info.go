@@ -29,6 +29,7 @@ func addKnownTypes(s *runtime.Scheme) error {
 	s.AddKnownTypes(GroupVersion,
 		&Project{}, &ProjectList{},
 		&OIDCApplication{}, &OIDCApplicationList{},
+		&SAMLApplication{}, &SAMLApplicationList{},
 		&UserGrant{}, &UserGrantList{},
 		&MachineUser{}, &MachineUserList{},
 		&LoginPolicy{}, &LoginPolicyList{},
